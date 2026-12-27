@@ -1,3 +1,9 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # defaults file for roles/software_management
+---
+# defaults file for roles/software_managment
+package_name: bind-utils
+package_state: installed
+cron_package: cronie
+cron_service: crond

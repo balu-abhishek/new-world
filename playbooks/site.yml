@@ -1,0 +1,7 @@
+---
+- name: Deploy nginx
+  hosts: webservers
+  become: true
+
+  roles:
+   - software_management
