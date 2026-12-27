@@ -29,19 +29,9 @@ jobs:
           pip install ansible-core ansible-lint yamllint
       - name: Install Ansible Collections
         run: |
-          for i in 1 2 3; do
-            if ansible-galaxy collection install -r playbooks/collections/requirements.yml; then
-              echo "Collections installed successfully."
-              exit 0
-            fi
-
-            echo "Ansible Galaxy unavailable. Retrying in 20 seconds..."
-            sleep 20
-          done
-
-          echo "Collection installation failed after 3 attempts."
-          exit 1
-
+          ansible-galaxy collection install \
+           -r playbooks/collections/requirements.yml \
+             --no-deps
       - name: Verify Installed Collections
         run: ansible-galaxy collection list
 
