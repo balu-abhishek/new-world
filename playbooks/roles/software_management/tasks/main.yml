@@ -1,17 +1,19 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for roles/software_management
-- name: built-in software paching
+---
+- name: Built-in software patching
   ansible.builtin.package:
-    name: "{{package_name}}"
-    state: "{{package_state}}"
+    name: "{{ software_management_package_name }}"
+    state: "{{ software_management_package_state }}"
+
 - name: Install cronie package
   ansible.builtin.package:
-    name: "{{ cron_package }}"
+    name: "{{ software_management_cron_package }}"
     state: present
 
 - name: Enable and start crond service
   ansible.builtin.service:
-    name: "{{ cron_service }}"
+    name: "{{ software_management_cron_service }}"
     state: started
     enabled: true

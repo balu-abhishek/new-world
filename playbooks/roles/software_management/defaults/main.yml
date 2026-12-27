@@ -2,7 +2,8 @@
 ---
 # defaults file for roles/software_management
 # defaults file for roles/software_managment
-package_name: bind-utils
-package_state: installed
-cron_package: cronie
-cron_service: crond
+---
+software_management_package_name: httpd
+software_management_package_state: present
+software_management_cron_package: cronie
+software_management_cron_service: crond
