@@ -60,4 +60,3 @@ jobs:
             --header "Authorization: Bearer ${AWX_TOKEN}" \
             --header "Content-Type: application/json" \
             "${AWX_URL%/}/api/v2/job_templates/${AWX_JOB_TEMPLATE_ID}/launch/"
-
