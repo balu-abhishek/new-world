@@ -1,0 +1,12 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for lvm_management
+path_device: /dev/sdc
+pe_size: 32
+vg_name: ansivg01
+lv_name: ansilv01
+lv_size: 512
+fs_type: xfs
+dev_path: /dev/ansivg01/ansilv01
+mount_name: /ansimount01
+dir_state: directory

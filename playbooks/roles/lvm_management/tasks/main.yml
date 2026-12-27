@@ -1,0 +1,35 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for lvm_management
+- name: Create physical volumes
+  community.general.lvm_pv:
+      device: "{{path_device}}"
+      force: yes
+      state: present
+- name: Create volume group
+  community.general.lvg:
+      vg: "{{vg_name}}"
+      pvs: "{{path_device}}"
+      pesize: "{{pe_size}}"
+- name: Create logical volume
+  community.general.lvol:
+      vg: "{{vg_name}}"
+      lv: "{{lv_name}}"
+      size: "{{lv_size}}"
+      state: present
+- name: create filesystem
+  community.general.filesystem:
+      fstype: "{{fs_type}}"
+      dev: "{{dev_path}}"
+- name: create mount point if it doesnt exists
+  ansible.builtin.file:
+      path: "{{mount_name}}"
+      state: "{{dir_state}}"
+      mode: '0755'
+- name: mount the filesystem
+  ansible.posix.mount:
+      path: "{{mount_name}}"
+      src: "{{dev_path}}"
+      fstype: "{{fs_type}}"
+      opts: defaults
+      state: mounted
