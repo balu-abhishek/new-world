@@ -1,15 +1,11 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # tasks file for user_management
-- name: Load user details
-  ansible.builtin.include_vars:
-    file: users.yml
-
 - name: Create groups
   ansible.builtin.group:
     name: "{{ item }}"
     state: present
-  loop: "{{ users | map(attribute='group') | unique | list }}"
+  loop: "{{ user_management_users | map(attribute='group') | unique | list }}"
 
 - name: Create users
   ansible.builtin.user:
@@ -19,4 +15,4 @@
     home: "{{ item.home }}"
     state: present
     create_home: true
-  loop: "{{ users }}"
+  loop: "{{ user_management_users }}"
