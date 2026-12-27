@@ -1,0 +1,20 @@
+#SPDX-License-Identifier: MIT-0
+---
+# vars file for user_management
+users:
+  - username: luffy
+    group: onepiece
+    shell: /bin/bash
+    home: /home/luffy
+  - username: zoro
+    group: onepiece
+    shell: /bin/bash
+    home: /home/zoro
+  - username: itachi
+    group: naruto
+    shell: /bin/bash
+    home: /home/itachi
+  - username: tobbi
+    group: naruto
+    shell: /bin/bash
+    home: /home/tobbi

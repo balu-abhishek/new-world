@@ -4,5 +4,6 @@
   become: true
 
   roles:
-   - software_management
+#  - software_management
 #  - service_managment
+   - user_management
