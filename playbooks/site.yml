@@ -1,16 +1,20 @@
 ---
-- name: Collect health and users from remote servers
+# PLAY 1: Collect information from all remote webservers
+- name: Collect server monitoring information
   hosts: webservers
   become: true
   gather_facts: true
 
   roles:
-    - role: server_monitoring
+    - server_monitoring
 
 
+# PLAY 2: Deploy monitoring dashboard on localhost
 - name: Deploy monitoring website on 192.168.1.34
-  hosts: monitor
+  hosts: localhost
+  connection: local
   become: true
+  become_method: sudo
   gather_facts: true
 
   vars:
@@ -22,6 +26,15 @@
     role_dir: "{{ playbook_dir }}/roles/server_monitoring"
 
   tasks:
+
+    - name: Check collected server data
+      ansible.builtin.debug:
+        msg: >-
+          {{ item }}:
+          {{ hostvars[item].server_monitoring_server_health
+             | default('DATA NOT FOUND') }}
+      loop: "{{ groups['webservers'] }}"
+
     - name: Install Nginx
       ansible.builtin.package:
         name: nginx
