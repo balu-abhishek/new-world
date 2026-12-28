@@ -1,8 +1,0 @@
-#SPDX-License-Identifier: MIT-0
----
-# defaults file for roles/software_management
-# defaults file for roles/software_managment
-software_management_package_name: httpd
-software_management_package_state: present
-software_management_cron_package: cronie
-software_management_cron_service: crond
