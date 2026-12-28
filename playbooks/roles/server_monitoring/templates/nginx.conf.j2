@@ -28,10 +28,10 @@ http {
     include /etc/nginx/conf.d/*.conf;
 
     server {
-        listen       {{ nginx_port }};
-        listen       [::]:{{ nginx_port }};
+        listen       {{ server_monitoring_nginx_port }};
+        listen       [::]:{{ server_monitoring_nginx_port }};
         server_name  _;
-        root         {{ nginx_web_root }};
+        root         {{ server_monitoring_nginx_web_root }};
         index        index.html;
 
         include /etc/nginx/default.d/*.conf;

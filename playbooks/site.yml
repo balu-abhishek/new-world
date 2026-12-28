@@ -8,7 +8,8 @@
     - role: server_monitoring
 
 - name: Deploy monitoring website on 192.168.1.34
-  hosts: monitor
+  hosts: localhost
+  connection: local
   become: true
   gather_facts: false
 
