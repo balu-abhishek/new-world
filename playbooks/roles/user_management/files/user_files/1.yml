@@ -1,0 +1,10 @@
+---
+user_management_users:
+  - username: luffy1
+    group: onepiece
+    shell: /bin/bash
+    home: /home/luffy1
+  - username: zoro1
+    group: onepiece
+    shell: /bin/bash
+    home: /home/zoro1

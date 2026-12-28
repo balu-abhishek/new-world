@@ -1,3 +1,4 @@
 #SPDX-License-Identifier: MIT-0
 ---
 # defaults file for user_management
+user_files_dir: "{{ role_path }}/files/user_files"

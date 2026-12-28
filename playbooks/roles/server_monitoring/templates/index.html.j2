@@ -1,0 +1,682 @@
+{% set all_servers = [] %}
+{% for h in groups['webservers'] %}
+{% if hostvars[h].server_health is defined %}
+{% set _ = all_servers.append(hostvars[h].server_health) %}
+{% endif %}
+{% endfor %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ monitor_brand_name }} | System &amp; User Health Dashboard</title>
+  <style>
+    :root {
+      --red: #e62333;
+      --magenta: #932265;
+      --blue: #0e1680;
+      --navy: #0a0f52;
+      --coral: #ff9aa3;
+      --glass: rgba(255, 255, 255, 0.14);
+      --glass-border: rgba(255, 255, 255, 0.28);
+      --safe: #16c784;
+      --warn: #f5b726;
+      --crit: #ff4757;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      color: #fff;
+      background: linear-gradient(125deg, var(--red) 0%, var(--magenta) 45%, var(--blue) 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+    }
+
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 6%;
+      background: linear-gradient(90deg, rgba(230,35,51,0.55), rgba(147,34,101,0.55), rgba(14,22,128,0.65));
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--glass-border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .brand-title { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.6px; }
+    .brand-sub { font-size: 0.72rem; opacity: 0.88; }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+
+    .nav-links a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      opacity: 0.92;
+      transition: opacity 0.2s;
+    }
+
+    .nav-links a:hover { opacity: 1; text-decoration: underline; }
+
+    .btn-grad {
+      background: linear-gradient(90deg, var(--red), var(--blue));
+      color: #fff !important;
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border: 1px solid rgba(255,255,255,0.25);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: transform 0.2s;
+    }
+
+    .btn-grad:hover { transform: translateY(-2px); text-decoration: none !important; }
+
+    .btn-light {
+      background: rgba(244, 232, 239, 0.95);
+      color: var(--red);
+      padding: 10px 22px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      transition: transform 0.2s;
+    }
+
+    .btn-light:hover { transform: translateY(-2px); }
+
+    .hero {
+      text-align: center;
+      padding: 72px 6% 48px;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 5vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 span { color: var(--coral); }
+
+    .hero p {
+      font-size: 1.08rem;
+      max-width: 680px;
+      margin: 0 auto 30px;
+      line-height: 1.6;
+      opacity: 0.94;
+    }
+
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 48px;
+    }
+
+    .hero-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .stat-num { font-size: 2rem; font-weight: 800; }
+    .stat-label { font-size: 0.85rem; opacity: 0.88; margin-top: 4px; }
+
+    .section {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 6% 56px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .section-title { font-size: 1.6rem; font-weight: 800; }
+    .section-sub { font-size: 0.9rem; opacity: 0.86; }
+
+    .search-wrap {
+      max-width: 700px;
+      margin: 0 auto 32px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 14px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      backdrop-filter: blur(8px);
+    }
+
+    .search-input::placeholder { color: rgba(255,255,255,0.75); }
+    .search-input:focus { border-color: #fff; background: rgba(255,255,255,0.22); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(12px);
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255,255,255,0.7);
+      background: rgba(255,255,255,0.2);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--red), var(--blue));
+      border: 2px solid rgba(255,255,255,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .card-name { font-size: 1.08rem; font-weight: 700; }
+    .card-meta { font-size: 0.82rem; opacity: 0.86; margin-top: 2px; }
+    .card-hint { font-size: 0.78rem; margin-top: 12px; opacity: 0.82; color: var(--coral); font-weight: 600; }
+
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    .badge-SAFE { background: rgba(22,199,132,0.22); color: #7ef7c7; border: 1px solid var(--safe); }
+    .badge-WARNING { background: rgba(245,183,38,0.24); color: #ffe08a; border: 1px solid var(--warn); }
+    .badge-CRITICAL { background: rgba(255,71,87,0.28); color: #ffb3ba; border: 1px solid var(--crit); }
+
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.78rem;
+      text-align: center;
+    }
+
+    .mini-box {
+      background: rgba(10,15,82,0.35);
+      border-radius: 8px;
+      padding: 8px 4px;
+    }
+
+    .mini-box strong { display: block; font-size: 0.92rem; margin-bottom: 2px; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 9, 36, 0.75);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 720px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: linear-gradient(145deg, #b81d38 0%, #5c1c5d 45%, #0c1366 100%);
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .close-btn {
+      background: rgba(255,255,255,0.18);
+      color: #fff;
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .info-tile {
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .info-tile label { display: block; font-size: 0.72rem; opacity: 0.78; margin-bottom: 4px; }
+    .info-tile span { font-weight: 700; font-size: 0.92rem; word-break: break-word; }
+
+    .meter { margin-bottom: 16px; }
+    .meter-label { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 6px; font-weight: 600; }
+    .bar-bg { width: 100%; height: 12px; background: rgba(0,0,0,0.32); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+    .fill-SAFE { background: var(--safe); }
+    .fill-WARNING { background: var(--warn); }
+    .fill-CRITICAL { background: var(--crit); }
+
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .chip {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .chip:hover { background: rgba(255,255,255,0.26); }
+
+    .empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 28px;
+      background: var(--glass);
+      border-radius: 12px;
+      opacity: 0.88;
+    }
+
+    footer {
+      text-align: center;
+      padding: 26px 6% 40px;
+      font-size: 0.84rem;
+      opacity: 0.82;
+      border-top: 1px solid rgba(255,255,255,0.18);
+    }
+
+    @media (max-width: 640px) {
+      .hero-stats { grid-template-columns: 1fr; }
+      .nav-links a:not(.btn-grad) { display: none; }
+      .search-wrap { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="brand" href="#home">
+      <svg width="44" height="44" viewBox="0 0 64 64" style="background:rgba(255,255,255,0.94);border-radius:10px;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,0.25);flex-shrink:0;">
+        <defs>
+          <linearGradient id="lgRed" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#ff3b47"/>
+            <stop offset="100%" stop-color="#c40014"/>
+          </linearGradient>
+          <linearGradient id="lgBlue" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#1e4fff"/>
+            <stop offset="100%" stop-color="#08146e"/>
+          </linearGradient>
+        </defs>
+        <g transform="rotate(-45 32 32)">
+          <rect x="14" y="14" width="22" height="22" rx="4" fill="none" stroke="url(#lgRed)" stroke-width="6"/>
+          <rect x="28" y="28" width="22" height="22" rx="4" fill="none" stroke="url(#lgBlue)" stroke-width="6"/>
+        </g>
+      </svg>
+      <div>
+        <div class="brand-title">{{ monitor_brand_name }}</div>
+        <div class="brand-sub">{{ monitor_brand_tagline }}</div>
+      </div>
+    </a>
+    <div class="nav-links">
+      <a href="#home">Home</a>
+      <a href="#users">Users</a>
+      <a href="#servers">Servers</a>
+      <a class="btn-grad" href="#searchBox">Check IP / User</a>
+    </div>
+  </nav>
+
+  <header class="hero" id="home">
+    <h1>Monitor Your <span>Systems</span> Into Clarity</h1>
+    <p>
+      Real-time Linux user and server monitoring powered by GitHub, AWX, and Ansible.
+      Search any <strong>username, server name, or IP address</strong>—click any user card
+      to view their complete system health (CPU, Load, RAM, Disk &amp; Status).
+    </p>
+    <div class="hero-actions">
+      <a class="btn-grad" href="#users">Explore All Users</a>
+      <a class="btn-light" href="#servers">View All Servers</a>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-num" id="statServers">0</div>
+        <div class="stat-label">Servers Monitored</div>
+      </div>
+      <div>
+        <div class="stat-num" id="statSafe">0%</div>
+        <div class="stat-label">Healthy (SAFE)</div>
+      </div>
+      <div>
+        <div class="stat-num" id="statUsers">0</div>
+        <div class="stat-label">Total Linux Users</div>
+      </div>
+    </div>
+  </header>
+
+  <section class="section" id="searchSection">
+    <div class="search-wrap">
+      <input
+        id="searchBox"
+        class="search-input"
+        type="text"
+        placeholder="Search by username, server name, or IP (e.g. rahul, naveen, or 192.168.1.39)..."
+      >
+      <button class="btn-light" type="button" onclick="clearSearch()">Clear</button>
+    </div>
+
+    <div id="users">
+      <div class="section-head">
+        <div>
+          <div class="section-title">All Users</div>
+          <div class="section-sub">Click any user to inspect their full system details</div>
+        </div>
+      </div>
+      <div class="grid" id="userGrid"></div>
+    </div>
+  </section>
+
+  <section class="section" id="servers">
+    <div class="section-head">
+      <div>
+        <div class="section-title">All Servers</div>
+        <div class="section-sub">Live SAFE / WARNING / CRITICAL status across your inventory</div>
+      </div>
+    </div>
+    <div class="grid" id="serverGrid"></div>
+  </section>
+
+  <div class="modal-backdrop" id="detailModal" onclick="if (event.target === this) closeModal()">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <footer>
+    {{ monitor_brand_name }} &bull; Automated via GitHub + AWX + Ansible &bull;
+    Last refreshed automatically on playbook run
+  </footer>
+
+  <script>
+    const SERVERS = {{ all_servers | to_json }};
+
+    const USERS = [];
+    SERVERS.forEach(srv => {
+      (srv.users || []).forEach(u => {
+        USERS.push({ ...u, server: srv });
+      });
+    });
+
+    function fillClass(pct, warn, crit) {
+      if (pct >= crit) return "fill-CRITICAL";
+      if (pct >= warn) return "fill-WARNING";
+      return "fill-SAFE";
+    }
+
+    function updateHeroStats() {
+      const total = SERVERS.length;
+      const safe = SERVERS.filter(s => s.status === "SAFE").length;
+      const pct = total ? Math.round((safe / total) * 100) : 0;
+      document.getElementById("statServers").textContent = total;
+      document.getElementById("statSafe").textContent = pct + "%";
+      document.getElementById("statUsers").textContent = USERS.length;
+    }
+
+    function renderUsers(query = "") {
+      const q = query.trim().toLowerCase();
+      const grid = document.getElementById("userGrid");
+      const filtered = USERS.filter(u =>
+        !q ||
+        u.username.toLowerCase().includes(q) ||
+        String(u.uid).includes(q) ||
+        u.server.name.toLowerCase().includes(q) ||
+        u.server.hostname.toLowerCase().includes(q) ||
+        u.server.ip.toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty">No matching users found for "<strong>${q}</strong>".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(u => `
+        <div class="card" onclick="openUserModal(${USERS.indexOf(u)})">
+          <div class="card-top">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar">${u.username.slice(0, 2)}</div>
+              <div>
+                <div class="card-name">${u.username}</div>
+                <div class="card-meta">UID: ${u.uid} &bull; ${u.server.name}</div>
+              </div>
+            </div>
+            <span class="badge badge-${u.server.status}">${u.server.status}</span>
+          </div>
+          <div class="card-meta">IP: ${u.server.ip}</div>
+          <div class="card-hint">Click to view full system &rarr;</div>
+        </div>
+      `).join("");
+    }
+
+    function renderServers(query = "") {
+      const q = query.trim().toLowerCase();
+      const grid = document.getElementById("serverGrid");
+      const filtered = SERVERS.filter(s =>
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.hostname.toLowerCase().includes(q) ||
+        s.ip.toLowerCase().includes(q) ||
+        (s.users || []).some(u => u.username.toLowerCase().includes(q))
+      );
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty">No matching servers found for "<strong>${q}</strong>".</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(s => `
+        <div class="card" onclick="openServerModal(${SERVERS.indexOf(s)})">
+          <div class="card-top">
+            <div>
+              <div class="card-name">${s.name} (${s.hostname})</div>
+              <div class="card-meta">${s.ip} &bull; ${s.os}</div>
+            </div>
+            <span class="badge badge-${s.status}">${s.status}</span>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-box"><strong>${s.cpu} CPU</strong>Load ${s.load_1m}</div>
+            <div class="mini-box"><strong>${s.ram_pct}%</strong>RAM</div>
+            <div class="mini-box"><strong>${s.disk_pct}%</strong>Disk</div>
+          </div>
+          <div class="card-hint">${(s.users || []).length} user(s) &bull; Click for details &rarr;</div>
+        </div>
+      `).join("");
+    }
+
+    function openDetailModal(srv, selectedUser = null) {
+      const loadPct = Math.min(100, Math.round((srv.load_1m / Math.max(1, srv.cpu)) * 100));
+      const userSection = selectedUser ? `
+        <div class="info-grid">
+          <div class="info-tile"><label>Selected User</label><span>${selectedUser.username}</span></div>
+          <div class="info-tile"><label>UID</label><span>${selectedUser.uid}</span></div>
+          <div class="info-tile"><label>Home Directory</label><span>${selectedUser.home}</span></div>
+          <div class="info-tile"><label>Shell</label><span>${selectedUser.shell}</span></div>
+        </div>
+      ` : "";
+
+      const allUserChips = (srv.users || []).map(u => {
+        const globalIdx = USERS.findIndex(x => x.username === u.username && x.server.ip === srv.ip && x.server.hostname === srv.hostname);
+        return `<span class="chip" onclick="openUserModal(${globalIdx})">${u.username} (${u.uid})</span>`;
+      }).join("");
+
+      document.getElementById("modalContent").innerHTML = `
+        <div class="modal-header">
+          <div>
+            <div style="font-size:1.5rem;font-weight:800;">
+              ${selectedUser ? selectedUser.username + " @ " : ""}${srv.name} (${srv.hostname})
+            </div>
+            <div style="opacity:0.88;margin-top:4px;">${srv.ip} &bull; ${srv.os}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="badge badge-${srv.status}">${srv.status}</span>
+            <button class="close-btn" onclick="closeModal()">&times;</button>
+          </div>
+        </div>
+
+        ${userSection}
+
+        <div class="info-grid">
+          <div class="info-tile"><label>CPU Cores</label><span>${srv.cpu} vCPU</span></div>
+          <div class="info-tile"><label>Load Avg (1/5/15m)</label><span>${srv.load_1m} / ${srv.load_5m} / ${srv.load_15m}</span></div>
+          <div class="info-tile"><label>Uptime</label><span>${srv.uptime_hrs} hrs</span></div>
+          <div class="info-tile"><label>Last Checked</label><span>${srv.checked_at}</span></div>
+        </div>
+
+        <div class="meter">
+          <div class="meter-label">
+            <span>CPU Load (${srv.load_1m} / ${srv.cpu} cores)</span>
+            <span>${loadPct}%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill ${fillClass(loadPct, 70, 100)}" style="width:${loadPct}%"></div></div>
+        </div>
+
+        <div class="meter">
+          <div class="meter-label">
+            <span>RAM Usage (${srv.ram_used_mb} / ${srv.ram_total_mb} MB)</span>
+            <span>${srv.ram_pct}%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill ${fillClass(srv.ram_pct, 70, 85)}" style="width:${srv.ram_pct}%"></div></div>
+        </div>
+
+        <div class="meter">
+          <div class="meter-label">
+            <span>Disk Space / (${srv.disk_free_gb} GB free of ${srv.disk_total_gb} GB)</span>
+            <span>${srv.disk_pct}%</span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill ${fillClass(srv.disk_pct, 70, 85)}" style="width:${srv.disk_pct}%"></div></div>
+        </div>
+
+        <div>
+          <div style="font-size:0.85rem;font-weight:700;opacity:0.9;">Users on this system (${(srv.users || []).length}):</div>
+          <div class="chip-list">${allUserChips || '<span style="opacity:0.75;font-size:0.82rem;">No non-system users found</span>'}</div>
+        </div>
+      `;
+
+      document.getElementById("detailModal").classList.add("open");
+    }
+
+    function openUserModal(idx) {
+      if (idx < 0 || !USERS[idx]) return;
+      openDetailModal(USERS[idx].server, USERS[idx]);
+    }
+
+    function openServerModal(idx) {
+      if (idx < 0 || !SERVERS[idx]) return;
+      openDetailModal(SERVERS[idx], null);
+    }
+
+    function closeModal() {
+      document.getElementById("detailModal").classList.remove("open");
+    }
+
+    function clearSearch() {
+      const box = document.getElementById("searchBox");
+      box.value = "";
+      renderUsers("");
+      renderServers("");
+    }
+
+    document.getElementById("searchBox").addEventListener("input", e => {
+      renderUsers(e.target.value);
+      renderServers(e.target.value);
+    });
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    updateHeroStats();
+    renderUsers();
+    renderServers();
+  </script>
+</body>
+</html>

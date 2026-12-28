@@ -1,0 +1,6 @@
+---
+user_management_users:
+  - username: goku
+    group: dbz
+    shell: /bin/bash
+    home: /home/goku
