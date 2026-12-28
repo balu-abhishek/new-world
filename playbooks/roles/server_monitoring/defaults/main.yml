@@ -1,23 +1,17 @@
-#SPDX-License-Identifier: MIT-0
 ---
-# defaults file for server_monitoring
-# Website branding
-monitor_brand_name: "INFRA MONITOR"
-monitor_brand_tagline: "Real-Time User & System Monitoring"
+server_monitoring_brand_name: "INFRA MONITOR"
+server_monitoring_brand_tagline: "Real-Time User & System Monitoring"
 
-# Nginx settings
-nginx_port: 80
-nginx_web_root: /usr/share/nginx/html
-nginx_conf_path: /etc/nginx/nginx.conf
+server_monitoring_nginx_port: 80
+server_monitoring_nginx_web_root: /usr/share/nginx/html
+server_monitoring_nginx_conf_path: /etc/nginx/nginx.conf
 
-# Show only real Linux users (skip system accounts)
-monitor_min_uid: 1000
-monitor_max_uid: 65533
+server_monitoring_min_uid: 1000
+server_monitoring_max_uid: 65533
 
-# Health thresholds
-disk_warning_pct: 70
-disk_critical_pct: 85
-ram_warning_pct: 70
-ram_critical_pct: 85
-load_warning_ratio: 0.7
-load_critical_ratio: 1.0
+server_monitoring_disk_warning_pct: 70
+server_monitoring_disk_critical_pct: 85
+server_monitoring_ram_warning_pct: 70
+server_monitoring_ram_critical_pct: 85
+server_monitoring_load_warning_ratio: 0.7
+server_monitoring_load_critical_ratio: 1.0

@@ -1,7 +1,7 @@
 {% set all_servers = [] %}
 {% for h in groups['webservers'] %}
-{% if hostvars[h].server_health is defined %}
-{% set _ = all_servers.append(hostvars[h].server_health) %}
+{% if hostvars[h].server_monitoring_server_health is defined %}
+{% set _ = all_servers.append(hostvars[h].server_monitoring_server_health) %}
 {% endif %}
 {% endfor %}
 <!DOCTYPE html>
@@ -9,7 +9,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ monitor_brand_name }} | System &amp; User Health Dashboard</title>
+  <title>{{ server_monitoring_brand_name }} | System &amp; User Health Dashboard</title>
   <style>
     :root {
       --red: #e62333;
@@ -397,8 +397,8 @@
         </g>
       </svg>
       <div>
-        <div class="brand-title">{{ monitor_brand_name }}</div>
-        <div class="brand-sub">{{ monitor_brand_tagline }}</div>
+        <div class="brand-title">{{ server_monitoring_brand_name }}</div>
+        <div class="brand-sub">{{ server_monitoring_brand_tagline }}</div>
       </div>
     </a>
     <div class="nav-links">
@@ -473,7 +473,7 @@
   </div>
 
   <footer>
-    {{ monitor_brand_name }} &bull; Automated via GitHub + AWX + Ansible &bull;
+    {{ server_monitoring_brand_name }} &bull; Automated via GitHub + AWX + Ansible &bull;
     Last refreshed automatically on playbook run
   </footer>
 

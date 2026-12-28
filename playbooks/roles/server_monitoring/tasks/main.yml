@@ -1,9 +1,7 @@
-#SPDX-License-Identifier: MIT-0
 ---
-# tasks file for server_monitoring
 - name: Read load averages (1m, 5m, 15m)
   ansible.builtin.command: cat /proc/loadavg
-  register: load_raw
+  register: server_monitoring_load_raw
   changed_when: false
 
 - name: Get remote Linux users from /etc/passwd
@@ -12,35 +10,39 @@
 
 - name: Extract CPU, load, RAM, and root disk metrics
   ansible.builtin.set_fact:
-    cpu_cores: "{{ ansible_facts['processor_vcpus'] | default(1) | int }}"
-    load_1m: "{{ load_raw.stdout.split()[0] | float }}"
-    load_5m: "{{ load_raw.stdout.split()[1] | float }}"
-    load_15m: "{{ load_raw.stdout.split()[2] | float }}"
-    ram_total_mb: "{{ ansible_facts['memory_mb']['real']['total'] | int }}"
-    ram_used_mb: "{{ ansible_facts['memory_mb']['real']['used'] | int }}"
-    ram_pct: "{{ ((ansible_facts['memory_mb']['real']['used'] / ansible_facts['memory_mb']['real']['total']) * 100) | round(1) }}"
-    root_mount: "{{ ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | first }}"
+    server_monitoring_cpu_cores: "{{ ansible_facts['processor_vcpus'] | default(1) | int }}"
+    server_monitoring_load_1m: "{{ server_monitoring_load_raw.stdout.split()[0] | float }}"
+    server_monitoring_load_5m: "{{ server_monitoring_load_raw.stdout.split()[1] | float }}"
+    server_monitoring_load_15m: "{{ server_monitoring_load_raw.stdout.split()[2] | float }}"
+    server_monitoring_ram_total_mb: "{{ ansible_facts['memory_mb']['real']['total'] | int }}"
+    server_monitoring_ram_used_mb: "{{ ansible_facts['memory_mb']['real']['used'] | int }}"
+    server_monitoring_ram_pct: >-
+      {{ ((ansible_facts['memory_mb']['real']['used'] /
+      ansible_facts['memory_mb']['real']['total']) * 100) | round(1) }}
+    server_monitoring_root_mount: "{{ ansible_facts['mounts'] | selectattr('mount', 'equalto', '/') | first }}"
 
 - name: Calculate disk usage percentages
   ansible.builtin.set_fact:
-    disk_pct: "{{ (((root_mount.size_total - root_mount.size_available) / root_mount.size_total) * 100) | round(1) }}"
-    disk_free_gb: "{{ (root_mount.size_available / 1073741824) | round(1) }}"
-    disk_total_gb: "{{ (root_mount.size_total / 1073741824) | round(1) }}"
+    server_monitoring_disk_pct: >-
+      {{ (((server_monitoring_root_mount.size_total - server_monitoring_root_mount.size_available) /
+      server_monitoring_root_mount.size_total) * 100) | round(1) }}
+    server_monitoring_disk_free_gb: "{{ (server_monitoring_root_mount.size_available / 1073741824) | round(1) }}"
+    server_monitoring_disk_total_gb: "{{ (server_monitoring_root_mount.size_total / 1073741824) | round(1) }}"
 
 - name: Determine SAFE / WARNING / CRITICAL status
   ansible.builtin.set_fact:
-    health_status: >-
+    server_monitoring_health_status: >-
       {{
         'CRITICAL' if (
-          disk_pct | float >= disk_critical_pct or
-          ram_pct | float >= ram_critical_pct or
-          load_1m | float >= (cpu_cores | float * load_critical_ratio)
+          server_monitoring_disk_pct | float >= server_monitoring_disk_critical_pct or
+          server_monitoring_ram_pct | float >= server_monitoring_ram_critical_pct or
+          server_monitoring_load_1m | float >= (server_monitoring_cpu_cores | float * server_monitoring_load_critical_ratio)
         )
         else (
           'WARNING' if (
-            disk_pct | float >= disk_warning_pct or
-            ram_pct | float >= ram_warning_pct or
-            load_1m | float >= (cpu_cores | float * load_warning_ratio)
+            server_monitoring_disk_pct | float >= server_monitoring_disk_warning_pct or
+            server_monitoring_ram_pct | float >= server_monitoring_ram_warning_pct or
+            server_monitoring_load_1m | float >= (server_monitoring_cpu_cores | float * server_monitoring_load_warning_ratio)
           )
           else 'SAFE'
         )
@@ -48,13 +50,13 @@
 
 - name: Build list of real Linux users on this server
   ansible.builtin.set_fact:
-    host_users: []
+    server_monitoring_host_users: []
 
 - name: Add non-system users to host_users
   ansible.builtin.set_fact:
-    host_users: >-
+    server_monitoring_host_users: >-
       {{
-        host_users + [{
+        server_monitoring_host_users + [{
           'username': item.key,
           'uid': item.value[1] | int,
           'home': item.value[4],
@@ -65,27 +67,27 @@
   loop_control:
     label: "{{ item.key }}"
   when:
-    - (item.value[1] | int) >= (monitor_min_uid | int)
-    - (item.value[1] | int) <= (monitor_max_uid | int)
+    - (item.value[1] | int) >= (server_monitoring_min_uid | int)
+    - (item.value[1] | int) <= (server_monitoring_max_uid | int)
 
 - name: Save server health summary
   ansible.builtin.set_fact:
-    server_health:
+    server_monitoring_server_health:
       name: "{{ inventory_hostname }}"
       hostname: "{{ ansible_facts['hostname'] }}"
       ip: "{{ ansible_facts['default_ipv4']['address'] | default('N/A') }}"
       os: "{{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
-      cpu: "{{ cpu_cores | int }}"
-      load_1m: "{{ load_1m | float }}"
-      load_5m: "{{ load_5m | float }}"
-      load_15m: "{{ load_15m | float }}"
-      ram_pct: "{{ ram_pct | float }}"
-      ram_used_mb: "{{ ram_used_mb | int }}"
-      ram_total_mb: "{{ ram_total_mb | int }}"
-      disk_pct: "{{ disk_pct | float }}"
-      disk_free_gb: "{{ disk_free_gb | float }}"
-      disk_total_gb: "{{ disk_total_gb | float }}"
+      cpu: "{{ server_monitoring_cpu_cores | int }}"
+      load_1m: "{{ server_monitoring_load_1m | float }}"
+      load_5m: "{{ server_monitoring_load_5m | float }}"
+      load_15m: "{{ server_monitoring_load_15m | float }}"
+      ram_pct: "{{ server_monitoring_ram_pct | float }}"
+      ram_used_mb: "{{ server_monitoring_ram_used_mb | int }}"
+      ram_total_mb: "{{ server_monitoring_ram_total_mb | int }}"
+      disk_pct: "{{ server_monitoring_disk_pct | float }}"
+      disk_free_gb: "{{ server_monitoring_disk_free_gb | float }}"
+      disk_total_gb: "{{ server_monitoring_disk_total_gb | float }}"
       uptime_hrs: "{{ (ansible_facts['uptime_seconds'] / 3600) | round(1) }}"
-      status: "{{ health_status }}"
+      status: "{{ server_monitoring_health_status }}"
       checked_at: "{{ ansible_facts['date_time']['date'] }} {{ ansible_facts['date_time']['time'] }}"
-      users: "{{ host_users }}"
+      users: "{{ server_monitoring_host_users }}"
